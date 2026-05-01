@@ -1,0 +1,2774 @@
+// \2025\js\main.js
+
+
+/* (function () {
+  if (!document.body.classList.contains('perf-mode')) return;
+
+  // Disable jQuery animation globally
+  if (window.jQuery) {
+    jQuery.fx.off = true;
+
+    // Optional: Patch fadeIn, fadeOut, slideDown, etc.
+    const noAnim = function (speed, callback) {
+      if (typeof speed === 'function') speed();
+      if (typeof callback === 'function') callback();
+      return this;
+    };
+
+    jQuery.fn.fadeIn = noAnim;
+    jQuery.fn.fadeOut = noAnim;
+    jQuery.fn.fadeTo = noAnim;
+    jQuery.fn.slideUp = noAnim;
+    jQuery.fn.slideDown = noAnim;
+    jQuery.fn.animate = noAnim;
+  }
+})(); */
+
+
+
+
+
+
+let TRANSLATIONS = {};
+
+function loadTranslations(lang, callback) {
+	$j.getJSON('/2025/translations/translation_loader.php', { lang: lang }, function(data) {
+		TRANSLATIONS = data;
+		if (typeof callback === 'function') callback();
+	});
+}
+
+loadTranslations(LANG_CODE || 'hr', function () {
+	//console.log('Translations loaded, ready to go');
+	const event = new CustomEvent("translationsReady");
+	window.dispatchEvent(event);
+});
+
+
+function t(key, replacements = {}) {
+	let keys = key.split('.');
+	let value = TRANSLATIONS;
+	for (let k of keys) {
+		if (!(k in value)) return `!!${key}!!`;
+		value = value[k];
+	}
+	if (typeof value !== 'string') return value; // skip replacements if not string
+	for (const [placeholder, real] of Object.entries(replacements)) {
+		value = value.replace(`{${placeholder}}`, real);
+	}
+	return value;
+}
+
+
+function slug(str) {
+    // Defensive: handle null/undefined
+    if (str == null) {
+        return '';
+    }
+
+    // Make sure it's a string
+    str = String(str);
+
+    // Zamjena specijalnih znakova
+    const search  = ["č", "ć", "ž", "š", "đ", "Č", "Ć", "Ž", "Š", "Đ"];
+    const replace = ["c",  "c",  "z",  "s",  "d",  "C",  "C",  "Z",  "S",  "D"];
+
+    search.forEach((char, index) => {
+        str = str.replaceAll(char, replace[index]);
+    });
+
+    // Pretvaranje u mala slova i uklanjanje razmaka sa početka i kraja
+    str = str.toLowerCase().trim();
+
+    // Zamjena svih znakova osim slova, brojeva i "-" s "-"
+    str = str.replace(/[^a-z0-9-]/g, "-");
+
+    // Uklanjanje viška crtica
+    str = str.replace(/-+/g, "-");
+
+    // Uklanjanje crtica na početku i kraju
+    str = str.replace(/^-+|-+$/g, "");
+
+    return str;
+}
+
+
+
+
+
+
+$j(document).ready(function () {
+	
+
+
+//LOGIN/REGISTER section ************************ START
+
+
+
+//LOGIN/REGISTER section ************************ START
+
+/* ------- Login Modal ------- */
+loginModal = `<!-- Login Modal -->
+<div id="loginModal" class="modal">
+  <div class="modal-content">
+    <div class="advanceLoginLogoTopBar">
+      <img alt="advance.hr logo" src="/ad/2018/assets/advanceLogo.svg">
+    </div>
+    <span class="close">&times;</span>
+    <div class="loginHH">Ulogirajte se sa svojim podacima</div>
+
+    <form id="loginForm" method="post" action="/2025/helpers/auth/login_password.php" autocomplete="off" novalidate>
+      <!-- CSRF (fallback POST) -->
+      <input type="hidden" name="csrf_token" id="csrf_token_login" value="">
+
+      <!-- Email / Username -->
+      <div class="input-group">
+        <label for="email">Korisničko ime ili e-mail</label>
+        <input type="text" id="email" name="email" required>
+      </div>
+
+      <!-- Password -->
+      <div class="input-group">
+        <label for="password">Lozinka</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+
+      <!-- Remember me -->
+      <div class="input-group remember-me">
+        <input checked type="checkbox" id="rememberMe" name="remember">
+        <label for="rememberMe">Zapamti me na ovom uređaju</label>
+      </div>
+
+      <button type="submit" class="sign-in">Log in</button>
+      <div class="loginPoruka"></div>
+
+      <p><a href="#" class="forgot-password">Izgubili ste lozinku?</a></p>
+
+      <div class="nistekorisnikopts">
+        Niste korisnik? <u class="ilipretplt">pretplatite se</u>
+      </div>
+
+      <div class="divider"><span>ILI KORISTITE</span></div>
+      <div class="social-buttons">
+        
+        <button type="button" class="google"><img src="/2025/assets/various/googlelogo.png"></button>
+      </div>
+    </form>
+  </div>
+</div>`;
+
+/* <button type="button" class="facebook"><i class="ti ti-brand-facebook"></i> Facebook</button> */
+
+/* ------- Registration Modal ------- */
+registrationModal = `<!-- Register Modal -->
+<div id="registerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="regH">
+  <div class="modal-content">
+    <div class="advanceLoginLogoTopBar">
+      <img alt="advance.hr logo" src="/ad/2018/assets/advanceLogo.svg">
+    </div>
+    <span class="close" aria-label="Zatvori">&times;</span>
+    <div class="loginHH" id="regH">Kreirajte korisnički račun</div>
+
+    <form id="registerForm" method="post" action="/2025/pages/registracija.php" autocomplete="off" novalidate>
+      <!-- CSRF (fallback POST) -->
+      <input type="hidden" name="csrf_token" id="csrf_token_register" value="">
+
+      <!-- Username -->
+      <div class="input-group">
+        <label for="reg_username">Korisničko ime</label>
+        <input type="text" id="reg_username" name="username"
+               minlength="3" maxlength="20" required
+               pattern="[A-Za-z0-9čćžšđČĆŽŠĐ][A-Za-z0-9._\-čćžšđČĆŽŠĐ]{2,19}">
+        <div class="field-help">3–20 znakova, bez razmaka</div>
+      </div>
+
+      <!-- Email -->
+      <div class="input-group">
+        <label for="reg_email">E-mail adresa</label>
+        <input type="email" id="reg_email" name="email" required autocomplete="email">
+      </div>
+
+      <!-- Password -->
+      <div class="input-group">
+        <label for="reg_password">Lozinka</label>
+        <div class="password-container">
+          <input type="password" id="reg_password" name="password" minlength="8" required autocomplete="new-password">
+          <button type="button" class="toggle-pass" data-target="#reg_password" aria-pressed="false" title="Prikaži lozinku">
+            <i class="ti ti-eye"></i>
+          </button>
+        </div>
+        <div class="field-help field-help-password">Min 8 znakova, mora sadržavati slovo i broj</div>
+      </div>
+
+      <!-- ToS -->
+      <div class="input-group">
+        <label class="chk">
+          <input type="checkbox" id="accept_tos" required>
+          Prihvaćam <a href="/uvjeti">Uvjete korištenja</a> i <a href="/nacela-zastite-izvora-i-privatnosti">Pravila privatnosti</a>
+        </label>
+      </div>
+
+      <!-- Honeypot (bot trap) -->
+      <input type="text" id="hp_field" name="hp_field" style="display:none" tabindex="-1" autocomplete="off">
+
+      <!-- Error box -->
+      <div class="form-error" id="reg_error" role="alert" aria-live="polite"></div>
+
+      <button type="submit" class="sign-in" id="registerBtn">Kreiraj račun</button>
+
+      <p class="switch-auth">Već imate račun? <a href="#" class="openLogin"><u>Prijavite se</u></a></p>
+    </form>
+  </div>
+</div>`;
+
+/* ------- Open/close modals ------- */
+$j(document).on('click', '.login', function (e) {
+  e.preventDefault();
+  if (!$j('#loginModal').length) $j('body').append(loginModal);
+  // fill CSRF hidden for fallback POST
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) $j('#csrf_token_login').val(meta.getAttribute('content'));
+  $j('#loginModal').show();
+});
+$j(document).on('click', '.registerNowHere', function (e) {
+  e.preventDefault();
+  if (!$j('#registerModal').length) $j('body').append(registrationModal);
+  // fill CSRF hidden for fallback POST
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) $j('#csrf_token_register').val(meta.getAttribute('content'));
+  $j('#loginModal').hide();
+  $j('#registerModal').show();
+  $j('#reg_username').focus();
+});
+$j(document).on('click', '#registerModal .close, #loginModal .close', function (e) {
+  e.preventDefault();
+  $j('#registerModal').hide();
+  $j('#loginModal').hide();
+});
+$j(document).on('click', '#registerModal .openLogin', function (e) {
+  e.preventDefault();
+  $j('#registerModal').hide();
+  $j('#loginModal').show();
+});
+
+/* ------- Show/hide password ------- */
+$j(document).on('click', '.toggle-pass', function () {
+  const $btn = $j(this);
+  const $inp = $j($btn.data('target'));
+  const type = $inp.attr('type') === 'password' ? 'text' : 'password';
+  $inp.attr('type', type);
+  $btn.attr('aria-pressed', type === 'text');
+});
+
+/* ------- CSRF header helper ------- */
+function csrf() {
+  // prefer global const injected at page bottom
+  if (typeof csrf_token !== 'undefined' && csrf_token) {
+    return csrf_token;
+  }
+  // fallback: meta (if you ever add it)
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta && meta.content) return meta.content;
+  return '';
+}
+
+
+/* ------- Username: allow HR slova, cap to 20 ------- */
+$j(document).on('input', '#reg_username', function () {
+  let v = $j(this).val();
+  v = v.replace(/\s+/g, '');                       // no spaces
+  v = v.replace(/[^A-Za-z0-9._\-čćžšđČĆŽŠĐ]/g,''); // allowed chars
+  if (v.length > 20) v = v.substring(0, 20);
+  $j(this).val(v);
+});
+
+/* ------- Registration submit (AJAX) ------- */
+$j(document).on('submit', '#registerForm', function (e) {
+  e.preventDefault(); // keep in modal; fallback POST still safe if JS fails
+
+  const u  = $j('#reg_username').val().trim();
+  const em = $j('#reg_email').val().trim();
+  const p  = $j('#reg_password').val();
+  const tos= $j('#accept_tos').is(':checked');
+  const hp = $j('#hp_field').val();
+
+  const errs = [];
+  if (!/^[A-Za-z0-9čćžšđČĆŽŠĐ][A-Za-z0-9._\-čćžšđČĆŽŠĐ]{2,19}$/.test(u)) errs.push('Korisničko ime je neispravno.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))  errs.push('E-mail adresa je neispravna.');
+  if (!(p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p))) errs.push('Lozinka mora imati min 8 znakova, barem jedno slovo i broj.');
+  if (!tos) errs.push('Potvrdite prihvaćanje uvjeta.');
+  if (hp)  errs.push('Greška (provjera bota).');
+
+  const $err = $j('#reg_error');
+  if (errs.length) { $err.text(errs.join(' ')).addClass('show'); return; }
+  else { $err.removeClass('show').empty(); }
+
+  const $btn = $j('#registerBtn').prop('disabled',true).text('Slanje…');
+
+const token = csrf();
+$j.ajax({
+  url:'/2025/pages/registracija.php',
+  type:'POST',
+  dataType:'json',
+  headers:{ 'X-CSRF-Token': token },
+  data:{ username:u, email:em, password:p, hp_field:hp, csrf_token: token },
+    success:function(res){
+      if(res && res.status==='success'){
+        $j('#registerModal').hide();
+        $j('#loginModal').show();
+        $j('#email').val(em).focus();
+        showMessageQuick('Registracija uspješna! Provjerite e-mail za potvrdu.',8,'mid');
+      } else {
+        $err.text((res && res.message) || 'Greška pri registraciji.').addClass('show');
+      }
+    },
+error:function(xhr){
+  let msg = 'Greška na serveru. Pokušajte ponovno.';
+
+  // If PHP sent JSON like {"status":"error","message":"..."}
+  if (xhr.responseJSON && xhr.responseJSON.message) {
+      msg = xhr.responseJSON.message;
+  } else if (xhr.responseText) {
+      try {
+          const res = JSON.parse(xhr.responseText);
+          if (res && res.message) msg = res.message;
+      } catch(e) {
+          // ignore JSON parse error, keep default msg
+      }
+  }
+
+  $err.text(msg).addClass('show');
+},
+    complete:function(){
+      $btn.prop('disabled',false).text('Kreiraj račun');
+    }
+  });
+});
+
+/* ------- Login submit (AJAX) with 2FA step-up ------- */
+/* ------- Login submit (AJAX) with 2FA step-up ------- */
+$j(document).on('submit', '#loginForm', function (e) {
+  e.preventDefault();
+
+  const formData = {
+    email:     $j('#email').val(),
+    password:  $j('#password').val(),
+    remember:  $j('#rememberMe').is(':checked') ? 1 : 0,
+    lang_code: (typeof LANG_CODE !== 'undefined' ? LANG_CODE : 'hr'),
+    lang_id:   (typeof LANG_ID   !== 'undefined' ? LANG_ID   : 1)
+  };
+
+$j.ajax({
+  url: '/2025/helpers/auth/login_password.php',
+  type: 'POST',
+  data: formData,
+  dataType: 'json',
+  headers: { 'X-CSRF-Token': csrf() },
+  success: function (res) {
+    if (!res) { alert('Nepoznat odgovor poslužitelja.'); return; }
+
+    if (res.status === 'success' && res.need_2fa) {
+var html = ''
+  + '<div>'
+  + '  <div id="totp_section">'
+  + '    <p>Unesite 6-znamenkasti kod iz aplikacije za autentikaciju.</p>'
+  + '    <input id="login_totp_code" inputmode="numeric" maxlength="6"'
+  + '           class="ui-widget ui-corner-all" style="width:120px">'
+  + '    <div><a href="#" id="switch_to_recovery">Koristite kod za oporavak umjesto toga</a></div>'
+  + '  </div>'
+  + '  <div id="recovery_section" style="display:none">'
+  + '    <p>Unesite jedan od vaših kodova za oporavak:</p>'
+  + '    <input id="login_recovery_code" class="ui-widget ui-corner-all" style="width:220px">'
+  + '    <div><a href="#" id="switch_to_totp">Natrag na 6-znamenkasti kod</a></div>'
+  + '  </div>'
+  + '  <div style="margin-top:12px">'
+  + '    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#444">'
+  + '      <input type="checkbox" id="trust_device_30"> Ne pitaj me na ovom uređaju idućih 30 dana'
+  + '    </label>'
+  + '  </div>'
+  + '</div>';
+
+
+      var $dlg = $j(html).dialog({
+        modal: true, title: 'Dvofaktorska prijava', width: 420,
+        buttons: {
+          'Potvrdi': function () {
+  var dlg = this;
+  var code = $j('#login_totp_code').is(':visible') ? $j('#login_totp_code').val() : '';
+  var recovery = $j('#login_recovery_code').is(':visible') ? $j('#login_recovery_code').val() : '';
+
+  $j.post('/2025/login/check_totp.php', {
+    code: code,
+    recovery_code: recovery,
+    trust_device: $j('#trust_device_30').is(':checked') ? 1 : 0,   // checkbox
+    csrf_token: (typeof csrf_token !== 'undefined' ? csrf_token : ''),
+    lang_code: (typeof LANG_CODE !== 'undefined' ? LANG_CODE : 'hr'),
+    lang_id:   (typeof LANG_ID   !== 'undefined' ? LANG_ID   : 1)
+  }, null, 'json')
+  .done(function (vr) {
+    if (vr && vr.status === 'success') {
+      $j(dlg).dialog('close').remove();
+      window.location.reload();
+    } else {
+      alert(vr && vr.message ? vr.message : 'Kod nije ispravan.');
+    }
+  })
+  .fail(function (xhr) {
+    alert('Greška pri provjeri koda: ' + xhr.status + ' ' + xhr.statusText);
+  });
+}
+,
+          'Odustani': function () { $j(this).dialog('close').remove(); }
+        },
+        close: function () { $j(this).remove(); }
+      });
+
+      // Toggle between sections
+      $j(document).off('click', '#switch_to_recovery').on('click', '#switch_to_recovery', function (e) {
+        e.preventDefault();
+        $j('#totp_section').hide();
+        $j('#recovery_section').show();
+      });
+      $j(document).off('click', '#switch_to_totp').on('click', '#switch_to_totp', function (e) {
+        e.preventDefault();
+        $j('#recovery_section').hide();
+        $j('#totp_section').show();
+      });
+
+      return;
+    }
+
+    if (res.status === 'success') { window.location.reload(); return; }
+
+    $j('.loginPoruka').html(res.message || 'Neispravni podaci za prijavu.').slideDown(150);
+    $j('#email,#password').val('').first().focus();
+    setTimeout(function(){ $j('.loginPoruka').slideUp(150); }, 8000);
+  },
+  error: function () { alert('Greška prilikom logina. Pokušajte ponovno.'); }
+});
+
+});
+
+
+
+/* ------- "Pretplati se" link ------- */
+$j(document).on('click','.ilipretplt',function(e){
+  e.preventDefault();
+  $j('#loginModal').fadeOut(500);
+  setTimeout(function(){
+$j(".pretplataStart").trigger("click");
+  },200);
+});
+
+
+
+
+
+
+
+$j(document).on('click', '.social-buttons .google', function(e){
+  e.preventDefault();
+  window.location.href = '/2025/oauth/google_start.php';
+});
+
+
+
+
+
+
+/* ------- read URL param ------- */
+function qp(name){
+  const m = new RegExp('[?&]'+name+'=([^&]+)').exec(window.location.search);
+  return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : null;
+}
+
+/* ------- handle OAuth messages ------- */
+(function(){
+  const o = qp('oauth');
+  if (!o) return;
+
+  if (typeof showMessageQuick === 'function') {
+    if (o === 'google_cancelled') {
+      showMessageQuick('Prijava putem Googlea je otkazana.');
+    } else if (o === 'google_error') {
+      showMessageQuick('Prijava putem Googlea nije uspjela. Pokušajte ponovno.');
+    }
+  }
+  
+  
+  
+  
+  if (o === 'google_need2fa') {
+    // If you have a message helper, inform the user what's going on
+    if (typeof showMessageQuick === 'function') {
+      showMessageQuick('Dodatna zaštita je uključena. Dovršite prijavu unosom 2FA koda.');
+    }
+
+    // Create the same 2FA dialog as for password login
+    var html = ''
+      + '<div>'
+      + '  <div id="totp_section_oauth">'
+      + '    <p><i class="ti ti-key"></i> Unesite 6-znamenkasti kod iz aplikacije za autentikaciju.</p>'
+      + '    <input id="oauth_totp_code" inputmode="numeric" maxlength="6"'
+      + '           class="ui-widget ui-corner-all" style="width:120px;    padding: 10px;">'
+      + '    <div><a href="#" id="oauth_switch_to_recovery">Koristite kod za oporavak umjesto ovog</a></div>'
+      + '  </div>'
+      + '  <div id="oauth_recovery_section" style="display:none">'
+      + '    <p>Unesite jedan od vaših kodova za oporavak:</p>'
+      + '    <input id="oauth_recovery_code" class="ui-widget ui-corner-all" style="width:220px;padding: 10px;">'
+      + '    <div><a href="#" id="oauth_switch_to_totp">Natrag na 6-znamenkasti kod</a></div>'
+      + '  </div>'
+      + '  <div style="margin-top:12px">'
+      + '    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#444">'
+      + '      <input type="checkbox" id="oauth_trust_device_30"> Ne pitaj me na ovom uređaju idućih 30 dana'
+      + '    </label>'
+      + '  </div>'
+      + '</div>';
+
+    var $dlg = $j(html).dialog({
+      modal: true,
+      title: 'Dvofaktorska prijava',
+      width: 420,
+      buttons: {
+        'Potvrdi': function () {
+          var dlg = this;
+          var code = $j('#oauth_totp_code').is(':visible') ? $j('#oauth_totp_code').val() : '';
+          var recovery = $j('#oauth_recovery_code').is(':visible') ? $j('#oauth_recovery_code').val() : '';
+
+          $j.post('/2025/login/check_totp.php', {
+            code: code,
+            recovery_code: recovery,
+            trust_device: $j('#oauth_trust_device_30').is(':checked') ? 1 : 0,
+            csrf_token: (typeof csrf_token !== 'undefined' ? csrf_token : ''),
+            lang_code: (typeof LANG_CODE !== 'undefined' ? LANG_CODE : 'hr'),
+            lang_id:   (typeof LANG_ID   !== 'undefined' ? LANG_ID   : 1)
+          }, null, 'json')
+          .done(function (vr) {
+            if (vr && vr.status === 'success') {
+              $j(dlg).dialog('close').remove();
+              window.location.href = '/';
+            } else {
+              alert(vr && vr.message ? vr.message : 'Kod nije ispravan.');
+            }
+          })
+          .fail(function (xhr) {
+            alert('Greška pri provjeri koda: ' + xhr.status + ' ' + xhr.statusText);
+          });
+        },
+        'Odustani': function () { $j(this).dialog('close').remove(); }
+      },
+      close: function () { $j(this).remove(); }
+    });
+
+    // Toggle between sections
+    $j(document).off('click', '#oauth_switch_to_recovery').on('click', '#oauth_switch_to_recovery', function (e) {
+      e.preventDefault();
+      $j('#totp_section_oauth').hide();
+      $j('#oauth_recovery_section').show();
+    });
+    $j(document).off('click', '#oauth_switch_to_totp').on('click', '#oauth_switch_to_totp', function (e) {
+      e.preventDefault();
+      $j('#oauth_recovery_section').hide();
+      $j('#totp_section_oauth').show();
+    });
+  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  // optionally re-open login modal so user can try again
+  if (o === 'google_cancelled' || o === 'google_error') {
+    $j('.login').trigger('click');
+  }
+
+  // clean URL
+  if (history.replaceState) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('oauth');
+    history.replaceState({}, '', url.toString());
+  }
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ---------- Username pick modal (auto for brand-new Google users) ---------- */
+
+/* ------- Guard helpers (run only when server says so) ------- */
+function needUsernameSetup() {
+  return (typeof NEED_USERNAME_SETUP !== 'undefined') && String(NEED_USERNAME_SETUP) === '1';
+}
+function suggestedUsername() {
+  return (typeof SUGGESTED_USERNAME !== 'undefined' && SUGGESTED_USERNAME) ? SUGGESTED_USERNAME : '';
+}
+
+/* ------- Build modal markup ------- */
+var usernameModalHTML = `
+<div id="usernameModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="unH" style="display:none">
+  <div class="modal-content">
+    <div class="advanceLoginLogoTopBar">
+      <img alt="advance.hr logo" src="/ad/2018/assets/advanceLogo.svg">
+    </div>
+    <div class="loginHH" id="unH">Dobrodošli! Odaberite korisničko ime</div>
+
+    <form id="usernameForm" autocomplete="off" novalidate>
+      <div class="input-group">
+        <label for="new_username">Korisničko ime</label>
+        <input type="text" id="new_username" name="username"
+               minlength="3" maxlength="20" required
+               pattern="[A-Za-z0-9čćžšđČĆŽŠĐ][A-Za-z0-9._\\-čćžšđČĆŽŠĐ]{2,19}">
+        <div class="field-help">3–20 znakova, bez razmaka.</div>
+      </div>
+
+      <div class="form-error" id="userpick_error" role="alert" aria-live="polite"></div>
+
+      <div class="row2" style="display:flex;gap:10px;align-items:center;margin-top:10px">
+        <button type="submit" class="sign-in" id="saveUsername">Spremi</button>
+      </div>
+    </form>
+  </div>
+</div>`;
+
+/* ------- CSRF helper (koristi globalni csrf_token) ------- */
+function csrfVal(){
+  if (typeof csrf_token !== 'undefined' && csrf_token) return csrf_token;
+  const m = document.querySelector('meta[name="csrf-token"]');
+  return m && m.content ? m.content : '';
+}
+
+/* ------- Show modal only for users who need it ------- */
+$j(function(){
+  /* ------- Ako čekamo “novi korisnik” dijalog, preskoči Google username modal ------- */
+  const nuWaiting = (localStorage.getItem('nu_user') && localStorage.getItem('nu_pass') && !localStorage.getItem('nu_ok'));
+  if (nuWaiting) return;
+
+
+
+if(needUsernameSetup()==false){
+localStorage.removeItem('nu_user');
+localStorage.removeItem('nu_pass');
+localStorage.removeItem('nu_ok');	
+}
+
+
+  if (!needUsernameSetup()) return;
+  if (!$j('#usernameModal').length) $j('body').append(usernameModalHTML);
+  $j('#usernameModal').show();
+  $j('#new_username').val(suggestedUsername()).trigger('focus');
+});
+
+/* ------- Enforce HR username chars live ------- */
+$j(document).on('input', '#new_username', function(){
+  let v = $j(this).val();
+  v = v.replace(/\s+/g,'');                           // bez razmaka
+  v = v.replace(/[^A-Za-z0-9._\-čćžšđČĆŽŠĐ]/g,'');    // dopušteni znakovi
+  if (v.length > 20) v = v.substring(0,20);
+  $j(this).val(v);
+});
+
+/* ------- Simple validator ------- */
+function validUsername(u){
+  return /^[A-Za-z0-9čćžšđČĆŽŠĐ][A-Za-z0-9._\-čćžšđČĆŽŠĐ]{2,19}$/.test(u);
+}
+
+/* ------- Submit handlers ------- */
+$j(document).on('click', '#keepSuggested', function(e){
+  e.preventDefault();
+  const u = (suggestedUsername() || '').trim();
+  trySaveUsername(u);
+});
+
+$j(document).on('submit', '#usernameForm', function(e){
+  e.preventDefault();
+  trySaveUsername($j('#new_username').val().trim());
+});
+
+/* ------- Save via AJAX ------- */
+function trySaveUsername(u){
+  const $err = $j('#userpick_error');
+  if (!validUsername(u)){
+    $err.text('Korisničko ime je neispravno.').addClass('show'); return;
+  } else {
+    $err.removeClass('show').empty();
+  }
+
+  $j('#saveUsername,#keepSuggested').prop('disabled', true).text('Spremam…');
+
+  $j.ajax({
+    url: '/2025/oauth/username_update.php',
+    type: 'POST',
+    dataType: 'json',
+    data: { username: u, csrf_token: csrfVal() },
+    success: function(r){
+      if (r && r.ok){
+        $j('#usernameModal').hide();
+        if (typeof showMessageQuick==='function') showMessageQuick('Korisničko ime je postavljeno.');
+		
+		
+localStorage.removeItem('nu_user');
+localStorage.removeItem('nu_pass');
+localStorage.removeItem('nu_ok');
+
+		
+        window.NEED_USERNAME_SETUP = 0; // spriječi ponovno pojavljivanje bez reloada
+
+// update header link (href + text)
+const $link = $j('a[href*="/2025/k/"]');
+
+if ($link.length) {
+    // Build pretty URL
+    const prettyHref = '/2025/k/' + slug(u) + '/dashboard/';
+
+    // Apply href + visible text
+    $link.attr('href', prettyHref);
+    $link.text(u);
+}
+
+
+
+
+
+      } else {
+        $err.text((r && r.msg) || 'Greška. Pokušajte ponovno.').addClass('show');
+      }
+    },
+    error: function(){
+      $err.text('Greška na serveru. Pokušajte ponovno.').addClass('show');
+    },
+    complete: function(){
+      $j('#saveUsername').prop('disabled', false).text('Spremi');
+      $j('#keepSuggested').prop('disabled', false).text('Zadrži prijedlog');
+    }
+  });
+}
+
+
+
+
+
+//LOGIN/REGISTER section ************************ END
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ------- Tooltips init ------- */
+
+function initTooltips($elements) {
+    // --- Disable tooltips on touch devices ---
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        return; // stop completely
+    }
+
+    $elements.each(function() {
+        var $el = $j(this);
+        var delayTime = parseInt($el.attr("data-delay"), 10);
+        if (isNaN(delayTime)) delayTime = 150;
+
+        var tipSpeed = parseInt($el.attr("data-tipspeed"), 10);
+        if (isNaN(tipSpeed)) tipSpeed = 300;
+
+        var direction = $el.attr("data-tipdirection") || "top";
+        var tipSpeedOut = parseInt($el.attr("data-tipspeedout"), 10);
+        if (isNaN(tipSpeedOut)) {
+            tipSpeedOut = (tipSpeed === 0 ? 0 : 150);
+        }
+
+        var tipClass = $el.attr("data-tipclass") || "my-tooltip";
+
+        var myPos, atPos;
+        switch (direction) {
+            case "bottom":
+                myPos = "center top+15";
+                atPos = "center bottom";
+                break;
+            case "left":
+                myPos = "right center";
+                atPos = "left center";
+                break;
+            case "right":
+                myPos = "left center";
+                atPos = "right center";
+                break;
+            default:
+                myPos = "center bottom-15";
+                atPos = "center top";
+        }
+
+        $el.tooltip({
+            items: "[data-tip]",
+            show: { effect: "drop", direction: "left", duration: tipSpeed, delay: delayTime },
+            hide: { effect: "drop", direction: "right", duration: tipSpeedOut },
+            position: {
+                my: myPos,
+                at: atPos,
+                collision: "flipfit",
+                using: function(position, feedback) {
+                    $j(this).css(position)
+                        .toggleClass("tooltip-arrow-top", feedback.vertical === "top")
+                        .toggleClass("tooltip-arrow-bottom", feedback.vertical !== "top");
+                }
+            },
+            tooltipClass: tipClass,
+            track: false,
+            content: function() {
+                return $el.attr("data-tip");
+            },
+            open: function(event, ui) {
+                $j(".ui-tooltip").not(ui.tooltip).remove();
+            }
+        });
+    });
+
+    $elements.on("mouseleave", function() {
+        $j(this).tooltip("close");
+    });
+}
+
+// initial
+initTooltips($j("[data-tip]"));
+
+// global refresh function
+window.refreshTooltips = function() {
+    initTooltips($j("[data-tip]").not(".ui-tooltip"));
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if (window.trackSessions == 1) {
+    // TRACKER: JS-only session + pageview **************************
+    var screenRes = window.screen.width + "x" + window.screen.height;
+
+    var payload = {
+        screen_resolution: screenRes,
+        page_url: window.location.pathname + window.location.search,
+        referrer: document.referrer || '',
+        page_title: document.title || ''
+    };
+
+    $j.ajax({
+        url: '/2025/pages/track_session.php',
+        method: 'POST',
+        dataType: 'json',
+        data: payload
+    }).done(function (res) {
+        if (!res || !res.ok || !res.pageview_id) {
+            return;
+        }
+
+        var pageview_id = res.pageview_id;
+        window.pageviewId = pageview_id;
+        $j('body').data('pageview-id', pageview_id);
+
+        /* ------- Scroll tracking (maksimalna dubina, 1 zapis u DB) ------- */
+
+        // Milestone razine – koristimo ih samo za izračun "najviše prijeđene"
+        var scrollLevels = [2, 5, 10, 25, 50, 75, 100];
+        var maxReachedLevel = 0;
+        var scrollTicking = false;
+
+        function computeScrollDepth() {
+            var maxScroll =
+                document.documentElement.scrollHeight - window.innerHeight;
+
+            if (maxScroll <= 0) {
+                scrollTicking = false;
+                return;
+            }
+
+            var scrollDepth = Math.round((window.scrollY / maxScroll) * 100);
+
+            for (var i = 0; i < scrollLevels.length; i++) {
+                if (scrollDepth >= scrollLevels[i]) {
+                    maxReachedLevel = scrollLevels[i];
+                } else {
+                    break;
+                }
+            }
+            scrollTicking = false;
+        }
+
+        $j(window).on('scroll.pageTrack', function () {
+            if (!scrollTicking) {
+                scrollTicking = true;
+                window.requestAnimationFrame(computeScrollDepth);
+            }
+        });
+
+        function sendScrollDepthOnce() {
+            if (!pageview_id || !maxReachedLevel) return;
+            if (sendScrollDepthOnce.sent) return;
+            sendScrollDepthOnce.sent = true;
+
+            var data = {
+                pageview_id: pageview_id,
+                depth: maxReachedLevel
+            };
+
+            // Pokušaj s sendBeacon da prođe i na odlasku sa stranice
+            if (navigator.sendBeacon) {
+                var params = new URLSearchParams();
+                params.append('pageview_id', data.pageview_id);
+                params.append('depth', data.depth);
+                var blob = new Blob(
+                    [params.toString()],
+                    { type: 'application/x-www-form-urlencoded;charset=UTF-8' }
+                );
+                navigator.sendBeacon('/2025/pages/track_scroll.php', blob);
+            } else {
+                // Fallback – "fire-and-forget" AJAX (možda neće uvijek stići)
+                $j.ajax({
+                    url: '/2025/pages/track_scroll.php',
+                    method: 'POST',
+                    data: data
+                });
+            }
+        }
+
+        // Kad korisnik napusti stranicu ili je sakrije – pošalji jednom
+        $j(window).on('beforeunload.pageTrack pagehide.pageTrack', function () {
+            sendScrollDepthOnce();
+        });
+
+        $j(document).on('visibilitychange.pageTrack', function () {
+            if (document.visibilityState === 'hidden') {
+                sendScrollDepthOnce();
+            }
+        });
+
+        /* ------- Click tracking ostaje isto ------- */
+
+        if (window.trackClicks == 1) {
+            $j(document).on('click.pageTrack', function (e) {
+                if (!pageview_id) return;
+
+                var clickData = {
+                    pageview_id: pageview_id,
+                    page_url: window.location.href,
+                    element_selector: getSelector(e.target),
+                    x: e.pageX,
+                    y: e.pageY,
+                    width: window.innerWidth,
+                    height: window.innerHeight
+                };
+
+                $j.post('/2025/pages/track_click.php', clickData);
+            });
+
+            // Helper function to get a unique CSS selector for the clicked element
+            function getSelector(element) {
+                if (element.id) return "#" + element.id;
+                if (element.className) return "." + element.className.split(" ").join(".");
+                return element.tagName.toLowerCase();
+            }
+        }
+    });
+}
+
+
+
+
+
+
+//Scrollano do elementa (into view)
+window.isScrolledIntoView = function (elem) {
+    var $elem = $j(elem);
+    var $window = $j(window);
+
+    var docViewTop = $window.scrollTop();
+    var docViewBottom = docViewTop + $window.height();
+
+    var elemTop = $elem.offset().top;
+    var elemBottom = elemTop + $elem.height();
+
+    return (elemBottom > docViewTop && elemTop < docViewBottom);
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+});
+
+
+
+
+
+
+
+
+qckmsgtmout = '';
+function showMessageQuick(poruka,timeToDisplay=4,pos=''){
+$j(".kratkabrzaporuka").remove();
+$j("body").append('<div class="kratkabrzaporuka kbprka_'+pos+'">'+poruka+'</div>');
+$j(".kratkabrzaporuka").hide();
+$j(".kratkabrzaporuka").slideDown(200);
+clearTimeout(qckmsgtmout);
+qckmsgtmout = setTimeout(function() {
+$j(".kratkabrzaporuka").slideUp(300, function() {
+        $j(this).remove();
+    });
+}, timeToDisplay*1000);
+}
+
+
+$j(document).on('click', '.kratkabrzaporuka', function () {
+//$j(".kratkabrzaporuka").hide();
+$j(".kratkabrzaporuka").slideUp(100, function() {
+$j(this).remove();
+});
+});
+
+
+$j(document).on('click', '.backToTopButton', function () {
+$j.scrollTo(0, 300, {easing: 'easeInOutQuint'});
+});
+
+//showMessageQuick("Poštovani, vaša pretplata je uspješno obnovljena",200,'mid');
+
+
+
+
+
+
+
+
+/* global $j, refreshTooltips */
+(function () {
+  var $ = $j;
+
+  // thresholds – read from data attributes to make this configurable from PHP
+  var $nav = $('.najvisaNavigacija');
+  var stickyThreshold = parseInt($nav.attr('data-sticky-threshold') || '810', 10);
+  var hideThreshold   = parseInt($nav.attr('data-hide-threshold') || '1100', 10);
+
+  var lastY = window.pageYOffset || 0;
+  var ticking = false;
+  var isHidden = false;
+
+  var $backToTop = $('#back_to_top');
+
+  function updateOnScroll() {
+    ticking = false;
+    var y = window.pageYOffset || 0;
+
+    // sticky shadow/state
+    $nav.toggleClass('is-sticky', y > stickyThreshold);
+
+    // show/hide on direction + threshold
+    if (y > hideThreshold && y > lastY && !isHidden) {
+      $nav.addClass('is-hidden');
+      isHidden = true;
+    } else if (y < lastY && isHidden) {
+      $nav.removeClass('is-hidden');
+      isHidden = false;
+    }
+
+    // back-to-top visibility
+    if (y > stickyThreshold) {
+      $backToTop.prop('hidden', false);
+    } else {
+      $backToTop.prop('hidden', true);
+    }
+
+    lastY = y;
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      window.requestAnimationFrame(updateOnScroll);
+      ticking = true;
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // Initial state
+  updateOnScroll();
+
+  // Back to top
+  $backToTop.on('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ================= Hamburger menu (robust + race-safe) ================= */
+(function () {
+  var $ = $j; // keep your alias
+
+  // Be liberal in what we accept:
+  var $ham  = $('.hamburger, [data-role="hamburger"]');
+  var $menu = $('#main-nav, .hamburger-menu, [data-role="main-nav"]').first();
+
+  if (!$ham.length || !$menu.length) {
+    //console.warn('[hamburger] Missing elements:', { ham: $ham.length, menu: $menu.length });
+    return;
+  }
+
+  var isMenuOpen = false;
+  var $overlay   = null;
+
+  function setMenuTopVar() {
+    var navH = $('.najvisaNavigacija').outerHeight() || 48;
+    document.documentElement.style.setProperty('--menu-top', navH + 'px');
+  }
+
+  function ensureShown($el) {
+    // Add your “show” class. If still hidden (CSS), force display.
+    $el.addClass('show').attr('aria-hidden', 'false').removeAttr('hidden');
+    if ($el.is(':hidden')) $el.css('display', 'block');
+  }
+
+  function ensureHidden($el) {
+    // Remove inline display if we set it.
+    $el.removeClass('show').attr('aria-hidden', 'true');
+    // Only add hidden if your CSS uses it; harmless otherwise.
+    $el.attr('hidden', 'hidden');
+    // Clear any forced display we added
+    $el.css('display', '');
+  }
+
+  function startFocusTrap() {
+    var $focusables = $menu.find('a, button, input, [tabindex]:not([tabindex="-1"])').filter(':visible');
+    var $first = $focusables.first();
+    var $last  = $focusables.last();
+    setTimeout(function(){ $first.trigger('focus'); }, 0);
+
+    $menu.on('keydown.focusTrap', function (e) {
+      if (e.key !== 'Tab') return;
+      var active = document.activeElement;
+      if (e.shiftKey && active === $first.get(0)) {
+        e.preventDefault(); $last.get(0).focus();
+      } else if (!e.shiftKey && active === $last.get(0)) {
+        e.preventDefault(); $first.get(0).focus();
+      }
+    });
+  }
+  function stopFocusTrap() { $menu.off('keydown.focusTrap'); }
+
+  function openMenu() {
+    if (isMenuOpen) return;
+    isMenuOpen = true;
+
+    setMenuTopVar();
+    $ham.attr('aria-expanded', 'true');
+    ensureShown($menu);
+
+    // Create overlay (race-safe)
+    const overlay = $('<div class="menu-overlay" aria-hidden="true"></div>');
+    $('body').append(overlay).addClass('no-scroll');
+    $overlay = overlay; // save only after append
+
+    requestAnimationFrame(function () {
+      if ($overlay && $overlay.length) $overlay.addClass('is-visible');
+    });
+
+    overlay.on('click', closeMenu);
+    $(window).on('resize.ham', setMenuTopVar);
+    startFocusTrap();
+  }
+
+  function closeMenu() {
+    if (!isMenuOpen) return;
+    isMenuOpen = false;
+
+    $ham.attr('aria-expanded', 'false');
+    ensureHidden($menu);
+
+    stopFocusTrap();
+
+    if ($overlay && $overlay.length) {
+      const overlay = $overlay; // capture
+      $overlay = null;          // guard RAF
+      overlay.removeClass('is-visible')
+        .one('transitionend', function () { overlay.remove(); });
+      setTimeout(function(){ overlay.remove(); }, 400); // fallback
+    }
+
+    $('body').removeClass('no-scroll');
+    $(window).off('resize.ham');
+  }
+
+  // Toggle
+  $ham.on('click', function () { isMenuOpen ? closeMenu() : openMenu(); });
+
+  // ESC to close
+  $(document).on('keydown', function (e) {
+    if (e.key === 'Escape' && isMenuOpen) { closeMenu(); $ham.trigger('focus'); }
+  });
+
+  // Click outside to close (useful on wide screens)
+  $(document).on('click', function (e) {
+    if (!isMenuOpen) return;
+    var $t = $(e.target);
+    if ($t.closest($menu).length === 0 && $t.closest($ham).length === 0) {
+      closeMenu();
+    }
+  });
+
+  // Initial top var + keep synced
+  setMenuTopVar();
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // Language switcher (button controls a menu container)
+  var $langBtn  = $('#language_switcher');
+  var $langList = $('#all_lang_flags');
+
+  if ($langBtn.length && $langList.length) {
+
+    function setLang(open) {
+      $langBtn.attr('aria-expanded', open ? 'true' : 'false');
+
+      $langList
+        .attr('aria-hidden', open ? 'false' : 'true')
+        .toggleClass('is-open', open)
+        .prop('hidden', !open); // in case the element uses the hidden attribute
+    }
+
+    function openLang()  { setLang(true); }
+    function closeLang() { setLang(false); }
+
+    // Toggle on button click
+    $langBtn.on('click', function (e) {
+		
+		
+/* ------- Provjera praznog elementa ------- */
+if ($j.trim($j('#all_lang_flags').html()) === '') {
+showMessageQuick('Za sad nema prvijevoda na druge jezike za ovaj sadržaj');
+return;
+}
+
+		
+		
+      e.preventDefault();
+      e.stopPropagation();
+
+      var isOpen = $langBtn.attr('aria-expanded') === 'true';
+      setLang(!isOpen);
+    });
+
+    // Click outside closes, but ignore clicks on the button or inside the menu
+    $(document).on('click.langSwitcher', function (e) {
+      var $t = $(e.target);
+
+      if (
+        $t.closest('#language_switcher').length ||
+        $t.closest('#all_lang_flags').length
+      ) {
+        return; // click is inside the switcher/menu -> do nothing
+      }
+
+      closeLang();
+    });
+
+    // ESC to close
+    $(document).on('keydown.langSwitcher', function (e) {
+      if (e.key === 'Escape') {
+        closeLang();
+      }
+    });
+  }
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  // Breaking banner close
+  var $bnClose = $('#top_alarm_close');
+  if ($bnClose.length) {
+    $bnClose.on('click', function (e) {
+      e.preventDefault();
+      $('#top_alarm_container').remove();
+    });
+  }
+
+  // Tooltips refresh (noop if not present)
+  if (typeof refreshTooltips === 'function') {
+    refreshTooltips();
+  }
+}());
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+admb = 0;	
+if($j(".admb").length>0){
+admb = 1;	
+}
+
+
+
+
+
+
+
+
+/* ------- Toggle flags dropdown ------- */
+/* ------- Toggle flags dropdown ------- */
+$j(document).on('click', '#current_lang_flag', function (e) {
+  e.stopPropagation(); // prevent triggering the document click
+  
+
+  
+  
+  const $menu = $j('#all_lang_flags');
+  
+
+  
+  
+  if ($menu.is(':visible')) {
+    $menu.fadeOut(150);
+  } else {
+    $menu.fadeIn(80);
+  }
+});
+
+
+/* ------- Redirect to selected language ------- */
+/* $j(document).on('click', '.lang_flag', function () {
+  var selectedLang = $j(this).data('lang');
+
+  var currentPath = window.location.pathname;
+  var pathParts = currentPath.split('/');
+  var maybeLang = pathParts[2];
+  var isLangSegment = maybeLang.length === 2;
+  var currentLang = isLangSegment ? maybeLang : 'hr';
+
+  if (selectedLang === 'hr') {
+    if (isLangSegment) pathParts.splice(2, 1);
+  } else {
+    if (!isLangSegment) pathParts.splice(2, 0, selectedLang);
+    else pathParts[2] = selectedLang;
+  }
+
+  var newPath = pathParts.join('/');
+  var newUrl = window.location.origin + newPath + window.location.search;
+  window.location.href = newUrl;
+}); */
+
+/* ------- Close flags on outside click ------- */
+$j(document).on('click', function (e) {
+  if (!$j(e.target).closest('#language_switcher').length) {
+    $j('#all_lang_flags').fadeOut(150);
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* $j(document).on('click', '.lang_flag', function() {
+  const selectedLang = $j(this).data('lang');
+  
+
+  const currentUri   = window.location.pathname + window.location.search;
+
+  $j.ajax({
+    url: '/2025/pages/translate_slug.php',
+	type: "POST",
+    data: {
+      langOfFlag: selectedLang,
+      uri:  currentUri
+    },
+    dataType: 'json',
+    success(data) {
+      if (data.url) {
+		  
+		  
+        window.location.href = data.url;
+      } else {
+        console.error('Translation error:', data.error);
+      }
+    },
+    error(xhr, status) {
+      console.error('AJAX error translating URL:', status);
+    }
+  });
+}); */
+
+
+
+
+
+
+
+
+
+
+//ubrzano selektiranje menu gumbova
+/* $j(document).on('click', '.glavneSekcijeCentar a:not(:first)', function() {
+ovajGumbjeklik = $j(this);
+setTimeout(function(){
+    $j(".glavneSekcijeCentarSelected").removeClass("glavneSekcijeCentarSelected");
+    ovajGumbjeklik.addClass("glavneSekcijeCentarSelected");
+},75);
+}); */
+
+
+
+
+
+
+
+
+
+
+
+
+function startMainSearchBar(){
+if ($j('.srusoff').length>0){
+showMessageQuick('Tražilica onemogućena');
+return;
+}	
+	
+	
+	
+  if ($j('.trazilicaCont').length){
+	  
+$j.scrollTo($j(".trazilicaCont"),1000,{interrupt:false,offset:-200,easing: 'easeInOutQuint'});
+$j(".trazilicaTermin").focus().select();
+return; // Prevent duplicates
+  }
+   
+
+$j("html").addClass("htmlNoScroll");
+  const html = `
+    <div class="trazilicaOverlay"></div>
+    <div class="trazilicaCont trazilicaCont_over">
+      <input spellcheck="false" placeholder="Unesite termin za pretragu" class="trazilicaTermin" value="" type="text">
+      <div class="trazilicaButton"><i class="fa-solid fa-magnifying-glass"></i></div><div style="margin-left: -2px;width: 48px;" data-tip="Koristi Google za pretragu advance sadržaja" class="google_trazilicaButton"><img src="/2025/assets/other/googleSearch.png"/></div>
+    </div>`;
+  $j('body').append(html);
+  refreshTooltips();
+  $j(".trazilicaTermin").focus();	
+}
+
+$j(document).on('click', '.trazilicaHam', function () {
+startMainSearchBar();
+});
+$j(document).on("contextmenu", ".hamburger", function(e) {
+e.preventDefault();
+startMainSearchBar();
+});
+
+$j(document).on('click', '.trazilicaOverlay', function () {
+$j('.trazilicaCont, .trazilicaOverlay').remove();
+$j(".htmlNoScroll").removeClass("htmlNoScroll");
+if($j(".hamburger-menu.show").length>0){
+$j(".hamburger").trigger("click"); 
+}
+});
+
+/* ------- Funkcija za pokretanje pretrage ------- */
+function runSearch() {
+  var term = $j('.trazilicaTermin').val().trim();
+  if (!term) {
+    alert('Unesite pojam za pretragu');
+    return;
+  }
+  if (term.length > 50) {
+    alert('Pojam za pretragu ne smije biti dulji od 50 znakova');
+    return;
+  }
+  if (term.length < 2) {
+    alert('Pojam za pretragu ne smije biti manji od 2 znaka');
+    return;
+  }  
+  
+  insertLngCode = '';
+  if(LANG_CODE!='hr'){
+	insertLngCode = LANG_CODE+'/';  
+  }
+  var url = 'https://www.advance.hr/'+insertLngCode+'trazilica/?pretraga=' 
+          + encodeURIComponent(term);
+  window.location.href = url;
+}
+
+/* ------- Enter u inputu ------- */
+$j(document).on('keydown', '.trazilicaTermin', function(e) {
+  if (e.key === 'Enter' || e.which === 13) {
+    e.preventDefault();
+    runSearch();
+  }
+});
+
+/* ------- Klik na gumb ------- */
+$j(document).on('click', '.trazilicaButton', function() {
+  runSearch();
+});
+
+
+
+/* ------- Google tražilica ------- */
+$j(document).on('click', '.google_trazilicaButton', function() {
+  const term = $j('.trazilicaTermin').val().trim();
+  if (term.length === 0) return;
+
+  const query = encodeURIComponent(term + ' site:advance.hr');
+  const url = 'https://www.google.com/search?q=' + query;
+  window.open(url, '_blank');
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//PRETPLATE ************ END
+
+
+//PRETPLATE ************ END
+//PRETPLATE ************ END
+//PRETPLATE ************ END
+//PRETPLATE ************ END
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if (typeof USER_ID !== 'undefined' && USER_ID) {
+  (function () {
+    var pingTimer = null;
+
+    function doPing() {
+      $j.ajax({
+        url: '/2025/helpers/user_device_ping.php',
+        method: 'GET',
+        dataType: 'json'
+      }).done(function (r) {
+        if (r && r.action === 'logout') {
+          $j('<div>Ovaj uređaj je odjavljen iz sigurnosnih razloga.</div>').dialog({
+            modal: true,
+            title: 'Odjava uređaja',
+            closeOnEscape: false,
+            draggable: false,
+            buttons: [],
+            open: function () {
+              setTimeout(function () {
+                window.location.href = '/';
+              }, 3200);
+            }
+          });
+        }
+      });
+    }
+
+    function startDevicePing() {
+      if (pingTimer) return;
+
+      if (typeof fireOnePing !== 'undefined' && fireOnePing === 1) {
+        //console.log("EARLY PING FIRE");
+        doPing();
+      }
+
+      pingTimer = setInterval(doPing, 60000);
+    }
+
+    try {
+      if (typeof USER_ID !== 'undefined' && USER_ID) startDevicePing();
+    } catch (e) {}
+  })();
+}
+
+
+
+
+
+if (typeof deviceBlockedHere !== 'undefined' && deviceBlockedHere) {
+          try{
+            var u = new URL(window.location.href);
+            u.searchParams.delete('device_blocked');
+            window.history.replaceState(null, '', u.pathname + (u.search?('?'+u.searchParams.toString()):'') + u.hash);
+          }catch(e){}
+	
+/* ------- Info prompt: Uređaj je blokiran ------- */
+$j('<div>', { text: 'Prijava s ovog uređaja je blokirana. Pokušajte drugi uređaj ili deblokirajte ovaj u postavkama.' }).dialog({
+    modal: true,
+    title: 'Blokiran uređaj',
+    buttons: {
+        'OK': function () {
+            $j(this).dialog('close');
+        }
+    },
+    close: function () {
+        $j(this).remove(); // ukloni iz DOM-a nakon zatvaranja
+    }
+});
+	
+}
+
+
+
+
+
+
+// Open "Forgot password" dialog
+$j(document).on('click', '.forgot-password', function (e) {
+  e.preventDefault();
+
+  var html = ''
+    + '<div>'
+    + '  <p>Unesite e-mail adresu ili korisničko ime. Poslat ćemo vam poveznicu za postavljanje nove lozinke (ako račun postoji).</p>'
+    + '  <input id="fp_identity" class="ui-widget ui-corner-all" style="width:280px" placeholder="E-mail ili korisničko ime">'
+    + '</div>';
+
+  $j(html).dialog({
+    modal: true, title: 'Zaboravljena lozinka', width: 420,
+    buttons: {
+      'Pošalji': function(){
+        var dlg = this, id = $j('#fp_identity', dlg).val().trim();
+        if (!id) {
+          alert('Unesite e-mail ili korisničko ime.');
+          return;
+        }
+        $j.post('/2025/account/forgot_start.php', {
+          identity: id,
+          csrf_token: (typeof csrf_token !== 'undefined' ? csrf_token : ''),
+          lang_code: (typeof LANG_CODE !== 'undefined' ? LANG_CODE : 'hr'),
+          lang_id:   (typeof LANG_ID   !== 'undefined' ? LANG_ID   : 1)
+        }, null, 'json').done(function(r){
+          // Always generic
+          alert('Ako račun postoji, poslali smo poruku s uputama.');
+          $j(dlg).dialog('close').remove();
+        }).fail(function(xhr){
+          alert('Greška: ' + xhr.status + ' ' + xhr.statusText);
+        });
+      },
+      'Odustani': function(){ $j(this).dialog('close').remove(); }
+    },
+    close: function(){ $j(this).remove(); }
+  });
+});
+
+
+
+
+
+    $j(document).on('click', '.glavneSekcijeCentar a', function (e) {
+        $j(this).addClass("glskclicked");
+/* e.preventDefault();
+e.stopPropagation();
+ */    });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ------- Typewriter efekt za #top_alarm_banner ------- */
+/* ------- Typewriter efekt za #top_alarm_banner ------- */
+(function () {
+    if (typeof $j === 'undefined') return;
+
+    var $el = $j('#top_alarm_banner');
+    if (!$el.length) return;
+
+    var $textEl  = $el.find('.bnm_text');
+    var $caretEl = $el.find('.bnm_caret');
+
+    // čitaj iz data-atributa ili iz samog teksta (fallback)
+    var full = ($textEl.data('fulltext') || '').toString();
+    if (!full.length) full = $textEl.text();
+
+    // breaking news ID (dodan kao data-attr u PHP)
+    bnNewsId = parseInt($el.attr('data-news-id'), 10) || 0;
+
+    // poštuj prefers-reduced-motion
+    var reduce = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    // brzina i odgoda
+    var speed = parseInt($el.attr('data-type-speed'), 10);
+    if (!speed || speed < 5 || speed > 200) speed = 22;
+
+    var delay = parseInt($el.attr('data-type-delay'), 10);
+    if (!delay || delay < 0 || delay > 5000) delay = 120;
+
+    // provjeri storage
+    var storageKey = 'seenBreakingIds';
+    var seen = [];
+    try {
+        seen = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    } catch(e) {}
+
+    var alreadySeen = bnNewsId && seen.includes(bnNewsId);
+
+    // ako nema potrebe animirati
+    if (reduce || full.length <= 2 || alreadySeen) {
+        $textEl.text(full);
+        //$caretEl.hide();
+        return;
+    }
+
+    // priprema
+    $textEl.empty();
+
+    // tipkanje
+    var i = 0, timer;
+    function typeNext() {
+        $textEl.text(full.slice(0, i));
+        i++;
+        if (i <= full.length) {
+            timer = setTimeout(typeNext, speed);
+        } else {
+            // animacija gotova → sakrij caret i spremi ID
+            //setTimeout(function(){ $caretEl.fadeOut(200); }, 1000);
+            if (bnNewsId) {
+                seen.push(bnNewsId);
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(seen.slice(-50))); // zadrži zadnjih 50
+                } catch(e) {}
+            }
+        }
+    }
+
+    setTimeout(typeNext, delay);
+})();
+
+
+
+
+$j(document).on('click', '.closeThisBN', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // set cookie instead of localStorage
+    var days = 7; // how long cookie lives
+    var d = new Date();
+    d.setTime(d.getTime() + (days*24*60*60*1000));
+    var expires = "expires="+ d.toUTCString();
+
+    document.cookie = "dontShowThisBN=" + encodeURIComponent(bnNewsId) + ";" + expires + ";path=/;SameSite=Lax";
+	
+	$j("#top_alarm_banner").slideUp(200);
+	$j(".bnPDwn").animate({marginTop:"40px"},200);
+	$j(".bnPDwn_nav").animate({marginTop:"0px"},200);
+	
+	setTimeout(function(){
+	$j(".bnPDwn").removeClass("bnPDwn");
+	$j(".bnPDwn_nav").removeClass("bnPDwn_nav");
+	$j("#top_alarm_banner").remove();
+	},200);
+});
+
+
+
+
+
+
+
+/* ========== Mobile “More” popover (native, no jQuery UI) ========== */
+(function () {
+  var mqMobile = window.matchMedia('(max-width: 767.98px)');
+  var nav      = document.querySelector('.najvisaNavigacija');
+  var topRight = document.querySelector('.top-right');
+  if (!nav || !topRight) return;
+
+  var moreBtn, panel;
+
+  function buildPanel() {
+    if (document.getElementById('util_more_btn')) return; // already built
+
+    // Button
+    moreBtn = document.createElement('button');
+    moreBtn.id = 'util_more_btn';
+    moreBtn.className = 'util-more-btn';
+    moreBtn.type = 'button';
+    moreBtn.setAttribute('aria-haspopup', 'true');
+    moreBtn.setAttribute('aria-expanded', 'false');
+    moreBtn.setAttribute('aria-controls', 'util_more_panel');
+    moreBtn.setAttribute('aria-label', 'Više');
+    moreBtn.innerHTML = '<i class="fa-solid fa-ellipsis"></i>';
+    topRight.appendChild(moreBtn);
+
+    // Panel
+    panel = document.createElement('div');
+    panel.id = 'util_more_panel';
+    panel.className = 'util-popover';
+    panel.setAttribute('role', 'menu');
+    panel.hidden = true;
+
+    var list = document.createElement('ul');
+
+    function addAction(label, onClick, href) {
+      var li = document.createElement('li');
+      var el;
+      if (href) {
+        el = document.createElement('a');
+        el.href = href;
+      } else {
+        el = document.createElement('button');
+        el.type = 'button';
+      }
+      el.textContent = label;
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        closePanel();
+        onClick && onClick();
+        if (href) window.location.href = href;
+      });
+      li.appendChild(el);
+      list.appendChild(li);
+    }
+
+    // Map existing actions (don’t duplicate if missing)
+    var pret = topRight.querySelector('.pretplataStart');
+    if (pret) addAction(pret.textContent.trim(), function () { pret.click(); });
+
+    var loginBtn = topRight.querySelector('.login');
+    var userLink = topRight.querySelector('a:not(.admb)'); // your user link (if logged in)
+    if (loginBtn) {
+      addAction(loginBtn.textContent.trim() || 'Prijava / registracija', function () { loginBtn.click(); });
+    } else if (userLink) {
+      addAction(userLink.textContent.trim(), null, userLink.getAttribute('href'));
+    }
+
+    var admin = topRight.querySelector('a.admb');
+    if (admin) addAction('Admin', null, admin.getAttribute('href'));
+
+    var langBtn = document.getElementById('language_switcher');
+    if (langBtn) {
+      addAction('Jezik', function () {
+        // toggle existing flags popover
+        langBtn.click();
+      });
+    }
+
+    panel.appendChild(list);
+    topRight.style.position = 'relative';
+    topRight.appendChild(panel);
+
+    // Open/close wiring
+    function openPanel() {
+      if (panel.classList.contains('is-open')) return;
+      panel.hidden = false;
+      panel.classList.add('is-open');
+      moreBtn.setAttribute('aria-expanded', 'true');
+
+      // outside click
+      setTimeout(function () {
+        document.addEventListener('click', onDocClick);
+        document.addEventListener('keydown', onKey);
+      }, 0);
+    }
+    function closePanel() {
+      if (!panel.classList.contains('is-open')) return;
+      panel.classList.remove('is-open');
+      panel.hidden = true;
+      moreBtn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onDocClick(e) {
+      if (!panel.contains(e.target) && e.target !== moreBtn) closePanel();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { closePanel(); moreBtn.focus(); }
+    }
+
+    moreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      panel.classList.contains('is-open') ? closePanel() : openPanel();
+    });
+  }
+
+  function destroyPanel() {
+    var btn = document.getElementById('util_more_btn');
+    var pnl = document.getElementById('util_more_panel');
+    if (btn) btn.remove();
+    if (pnl) pnl.remove();
+  }
+
+  function onChange() {
+    if (mqMobile.matches) buildPanel();
+    else destroyPanel();
+  }
+
+  onChange();
+  mqMobile.addEventListener('change', onChange);
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(function ($) {
+  'use strict';
+
+  $(function () {
+    var $srcLis  = $('.glavneSekcijeCentar ul > li');
+    var $mainUl  = $('#main-nav > ul[itemscope][itemtype="https://schema.org/ItemList"]');
+
+    if (!$srcLis.length || !$mainUl.length) return;
+
+    // --- helpers -------------------------------------------------------------
+
+    function normalizeHref(href) {
+      try {
+        var u = new URL(href, window.location.origin);
+        var path = u.pathname;
+        if (path.length > 1) path = path.replace(/\/+$/, ''); // strip trailing slash (except "/")
+        return path + (u.search || '');
+      } catch (e) {
+        // Fallback: strip hash and trailing slashes
+        return (href || '').split('#')[0].replace(/\/+$/, '');
+      }
+    }
+
+    function extractName($a) {
+      var txt = $.trim($a.find('span').first().text());
+      if (!txt) txt = $.trim($a.text());
+      return txt;
+    }
+
+    function createNavLi(data) {
+      var $li   = $('<li>', {
+        itemprop: 'itemListElement',
+        itemscope: '',
+        itemtype: 'https://schema.org/ListItem'
+      });
+
+      // meta[position] will be (re)filled later
+      var $meta = $('<meta>', { itemprop: 'position', content: '' });
+
+      var $a = $('<a>', {
+        itemprop: 'url',
+        href: data.href,
+        title: data.name,
+        'aria-label': data.name,
+        'data-mode': data.icon ? 'iconAsTitle' : 'pureTitle'
+      });
+
+      var $span = $('<span>', { itemprop: 'name' });
+
+      if (data.icon) {
+        // ensure accessibility for decorative icon
+        data.icon.attr('aria-hidden', 'true');
+        $span.append(data.icon).append(' ' + data.name);
+      } else {
+        $span.text(data.name);
+      }
+
+      $a.append($span);
+      $li.append($meta, $a);
+      return $li;
+    }
+
+    function renumberPositions($ul) {
+      var pos = 1;
+      $ul.children('li[itemprop="itemListElement"]').each(function () {
+        var $li   = $(this);
+        var $meta = $li.children('meta[itemprop="position"]').first();
+        if (!$meta.length) $meta = $('<meta>', { itemprop: 'position' }).prependTo($li);
+        $meta.attr('content', pos++);
+      });
+    }
+
+    // Build a set of existing URLs in #main-nav (normalized)
+    var existing = new Set();
+    $mainUl.find('li[itemprop="itemListElement"] > a[itemprop="url"]').each(function () {
+      var href = $(this).attr('href') || '';
+      existing.add(normalizeHref(href));
+    });
+
+    // --- collect candidates from .glavneSekcijeCentar -----------------------
+    var backItem = null;
+    var bottomItems = [];
+
+    $srcLis.each(function () {
+      var $li = $(this);
+      var $a  = $li.find('a').first();
+      if (!$a.length) return;
+
+      var hrefNorm = normalizeHref($a.attr('href') || '');
+      if (!hrefNorm) return;                // skip empties
+      if (existing.has(hrefNorm)) return;   // already present
+
+      var name = extractName($a);
+      var $icon = $a.find('i').first().clone(); // preserve original icon if present
+      var icon = $icon.length ? $icon : null;
+
+      var itemData = { href: $a.attr('href'), name: name, icon: icon };
+
+      if ($li.hasClass('backhomeli')) {
+        backItem = itemData; // special placement
+      } else {
+        bottomItems.push(itemData);
+      }
+    });
+
+    // --- inject backhomeli (top, right below .trazilicaHam) -----------------
+    if (backItem) {
+      var $insertAfter = $mainUl.children('li.trazilicaHam').first();
+      var $backLi = createNavLi(backItem);
+
+      if ($insertAfter.length) {
+        $insertAfter.after($backLi);
+      } else {
+        // fallback: place at the very top (after any <meta> children if present)
+        $mainUl.prepend($backLi);
+      }
+
+      existing.add(normalizeHref(backItem.href));
+    }
+
+    // --- append other missing items at bottom -------------------------------
+    bottomItems.forEach(function (data) {
+      // idempotence inside same run (just in case)
+      var norm = normalizeHref(data.href);
+      if (existing.has(norm)) return;
+
+      $mainUl.append(createNavLi(data));
+      existing.add(norm);
+    });
+
+    // --- keep schema.org ListItem positions tidy ----------------------------
+    renumberPositions($mainUl);
+  });
+})(jQuery);
+
+
+
+
+$j(document).on('click', '.firepretplataFromCaffe', function() {
+$j(".pretplataStart").trigger("click");	
+});
+
+
+
+/* console.log(`%c
+ █████  ██████  ██    ██  █████  ███    ██  ██████ ███████    ██   ██ ██████  
+██   ██ ██   ██ ██    ██ ██   ██ ████   ██ ██      ██         ██   ██ ██   ██ 
+███████ ██   ██ ██    ██ ███████ ██ ██  ██ ██      █████      ███████ ██████  
+██   ██ ██   ██  ██  ██  ██   ██ ██  ██ ██ ██      ██         ██   ██ ██   ██ 
+██   ██ ██████    ████   ██   ██ ██   ████  ██████ ███████ ██ ██   ██ ██   ██ 
+                                                                              
+                                                                              
+                    Gdje god put vodi, vodi naprijed
+`, "color:#645b87;font-weight:bold;font-size:12px;"); */
+
+
+
+
+
+
+
+
+
+/**
+ * @fileoverview dragscroll - scroll area by dragging
+ * @version 0.0.8
+ * 
+ * @license MIT, see http://github.com/asvd/dragscroll
+ * @copyright 2015 asvd <heliosframework@gmail.com> 
+ */
+
+
+(function (root, factory) {
+    if (typeof define === 'function' && define.amd) {
+        define(['exports'], factory);
+    } else if (typeof exports !== 'undefined') {
+        factory(exports);
+    } else {
+        factory((root.dragscroll = {}));
+    }
+}(this, function (exports) {
+    var _window = window;
+    var _document = document;
+    var mousemove = 'mousemove';
+    var mouseup = 'mouseup';
+    var mousedown = 'mousedown';
+    var EventListener = 'EventListener';
+    var addEventListener = 'add'+EventListener;
+    var removeEventListener = 'remove'+EventListener;
+    var newScrollX, newScrollY;
+
+    var dragged = [];
+    var reset = function(i, el) {
+        for (i = 0; i < dragged.length;) {
+            el = dragged[i++];
+            el = el.container || el;
+            el[removeEventListener](mousedown, el.md, 0);
+            _window[removeEventListener](mouseup, el.mu, 0);
+            _window[removeEventListener](mousemove, el.mm, 0);
+        }
+
+        // cloning into array since HTMLCollection is updated dynamically
+        dragged = [].slice.call(_document.getElementsByClassName('dragscroll'));
+        for (i = 0; i < dragged.length;) {
+            (function(el, lastClientX, lastClientY, pushed, scroller, cont){
+                (cont = el.container || el)[addEventListener](
+                    mousedown,
+                    cont.md = function(e) {
+                        if (!el.hasAttribute('nochilddrag') ||
+                            _document.elementFromPoint(
+                                e.pageX, e.pageY
+                            ) == cont
+                        ) {
+                            pushed = 1;
+                            lastClientX = e.clientX;
+                            lastClientY = e.clientY;
+
+                            e.preventDefault();
+                        }
+                    }, 0
+                );
+
+                _window[addEventListener](
+                    mouseup, cont.mu = function() {pushed = 0;}, 0
+                );
+
+                _window[addEventListener](
+                    mousemove,
+                    cont.mm = function(e) {
+                        if (pushed) {
+                            (scroller = el.scroller||el).scrollLeft -=
+                                newScrollX = (- lastClientX + (lastClientX=e.clientX));
+                            scroller.scrollTop -=
+                                newScrollY = (- lastClientY + (lastClientY=e.clientY));
+                            if (el == _document.body) {
+                                (scroller = _document.documentElement).scrollLeft -= newScrollX;
+                                scroller.scrollTop -= newScrollY;
+                            }
+                        }
+                    }, 0
+                );
+             })(dragged[i++]);
+        }
+    }
+
+      
+    if (_document.readyState == 'complete') {
+        reset();
+    } else {
+        _window[addEventListener]('load', reset, 0);
+    }
+
+    exports.reset = reset;
+}));
+
+
+
+/* ------- "Pretplati se" link ------- */
+$j(document).on('click','.ftdm_pretplata',function(e){
+if($j(".pretplataStart").length>0){
+$j(".pretplataStart").trigger("click");
+}else{
+window.location.href = $j(".userProfileUpperLink").attr("href");
+}
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ------- FooterAware Pretplata: align footer with .whiteExtendToBottom ------- */
+(function () {
+    var overlaySelector = '.whiteExtendToBottom';      // paywall white background
+    var spacerId        = 'ftawprt';                   // #footerAwarePretplate
+    var footerSelector  = '.advanceFooterCC_wrapper';  // main footer wrapper
+
+    var overlayEl = null;
+    var spacerEl  = null;
+    var footerEl  = null;
+    var resizeHandlerAttached = false;
+
+    /* ------- Simple limiter (100 ms) ------- */
+    function makeLimiter(fn, delay) {
+        var last = 0;
+        var timer = null;
+
+        return function () {
+            var now = Date.now();
+            var remaining = delay - (now - last);
+
+            if (remaining <= 0) {
+                last = now;
+                fn();
+            } else {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(function () {
+                    last = Date.now();
+                    fn();
+                    timer = null;
+                }, remaining);
+            }
+        };
+    }
+
+    /* ------- Mobile detection ------- */
+    function isMobile() {
+        return /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent);
+    }
+
+    /* ------- Core logic ------- */
+    function adjustFtawprt() {
+        if (!overlayEl || !spacerEl || !footerEl) return;
+        if (!document.body.contains(overlayEl) ||
+            !document.body.contains(spacerEl)  ||
+            !document.body.contains(footerEl)) {
+            return;
+        }
+
+        // 1) Neutralize spacer so we measure base layout (no extra gap)
+        spacerEl.style.height = '0px';
+
+        // 2) Full-page coordinates (independent of current scroll)
+        var scrollY = window.scrollY || window.pageYOffset || 0;
+
+        var overlayRect = overlayEl.getBoundingClientRect();
+        var footerRect  = footerEl.getBoundingClientRect();
+
+        var overlayBottomPageY = overlayRect.bottom + scrollY;
+        var footerTopPageY     = footerRect.top + scrollY;
+
+        // 3) Extra distance needed so footer "kisses" overlay bottom
+        var needed = overlayBottomPageY - footerTopPageY;
+        if (needed < 0) needed = 0;
+	if (isMobile()) {
+    needed += 50;
+}
+
+        // 4) Apply
+        spacerEl.style.height = needed + 'px';
+    }
+
+    var adjustFtawprtLimited = makeLimiter(adjustFtawprt, 100);
+
+    /* ------- Kill resize listener (mainly for mobile) ------- */
+    function stopFooterAwareAdjust() {
+        if (resizeHandlerAttached) {
+            window.removeEventListener('resize', adjustFtawprtLimited);
+            resizeHandlerAttached = false;
+        }
+    }
+
+    /* ------- Init once we know elements exist ------- */
+    function initOnceElementsReady() {
+        if (!spacerEl)  spacerEl  = document.getElementById(spacerId);
+        if (!footerEl)  footerEl  = document.querySelector(footerSelector);
+        if (!overlayEl) overlayEl = document.querySelector(overlaySelector);
+
+        if (!spacerEl || !footerEl || !overlayEl) {
+            return false;
+        }
+
+        // Initial adjustment
+        adjustFtawprt();
+
+        // Extra passes to catch late layout changes (fonts, images, etc.)
+        setTimeout(adjustFtawprtLimited, 50);
+        setTimeout(adjustFtawprtLimited, 200);
+        setTimeout(adjustFtawprtLimited, 600);
+
+        // Recalculate on resize (orientation change, viewport width change...)
+        if (!resizeHandlerAttached) {
+            window.addEventListener('resize', adjustFtawprtLimited);
+            resizeHandlerAttached = true;
+        }
+
+        // On mobile: allow a few seconds of updates, then stop (avoid jumping)
+        if (isMobile()) {
+            setTimeout(function () {
+                stopFooterAwareAdjust();
+            }, 3000);
+        }
+
+        return true;
+    }
+
+    /* ------- Public starter (you call this from your code) ------- */
+    window.startAdjustFtawprt = function () {
+        // Try immediately
+        if (initOnceElementsReady()) return;
+
+        // If overlay not there yet, watch briefly via polling
+        var attempts    = 0;
+        var maxAttempts = 40; // ~4 seconds at 100ms
+
+        var intId = setInterval(function () {
+            attempts++;
+            if (initOnceElementsReady() || attempts >= maxAttempts) {
+                clearInterval(intId);
+            }
+        }, 100);
+    };
+})();
+
+
+
+
+
+
+
+
+
+
+$j(document).on('click', '.advanceFooterCC h3', function () {
+    var parent = $j(this).closest('.advanceFooterCC');
+    parent.toggleClass('open');
+});
+
+
+
+
+
+
+
+
+
+/* ------- Pravo lazy učitavanje slika + fade-in ------- */
+(function () {
+    var lazyImages = [].slice.call(document.querySelectorAll('img.nk-lazy-img[data-src]'));
+    if (!lazyImages.length) return;
+
+    function loadRealImage(img) {
+        var realSrc = img.getAttribute('data-src');
+        if (!realSrc) return;
+
+        // Ako je već učitano, ne radi ništa
+        if (img.dataset.loaded === '1') return;
+
+        img.dataset.loaded = '1';
+
+        img.addEventListener('load', function onImgLoad() {
+            img.classList.add('nk-lazy-loaded');
+            img.removeEventListener('load', onImgLoad);
+        });
+
+        img.src = realSrc;
+        img.removeAttribute('data-src');
+    }
+
+    if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting || entry.intersectionRatio > 0) {
+                    loadRealImage(entry.target);
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.01
+        });
+
+        lazyImages.forEach(function (img) {
+            observer.observe(img);
+        });
+    } else {
+        // Fallback za stare browsere – učitaj sve odmah
+        lazyImages.forEach(loadRealImage);
+    }
+})();
+
+
+
+
+
+/* ------- Promo banner logic ------- */
+(function () {
+    var big = $j('#promoAkcijaBannerBig');
+    var compact = $j('#promoAkcijaBannerCompact');
+
+    if (!big.length) return;
+
+    var DISMISSED_KEY = 'promoAkcija_big_dismissed';
+    var dismissed = false;
+
+    /* ------- Read sessionStorage ------- */
+    try {
+        if (window.sessionStorage) {
+            dismissed = (sessionStorage.getItem(DISMISSED_KEY) === '1');
+        }
+    } catch (e) {}
+
+    /* ------- Animation helpers ------- */
+    function animateShow($el) {
+        if (!$el || !$el.length) return;
+
+        $el
+            .off('animationend.promo') // clean previous handlers
+            .addClass('promoAkcijaBanner--visible')
+            .removeClass('promoAkcijaBanner--animOut')
+            .addClass('promoAkcijaBanner--animIn');
+    }
+
+    function animateHide($el, fullyHide) {
+        if (!$el || !$el.length) return;
+
+        $el
+            .off('animationend.promo')
+            .removeClass('promoAkcijaBanner--animIn')
+            .addClass('promoAkcijaBanner--animOut')
+            .one('animationend.promo', function () {
+                if (fullyHide) {
+                    $el.removeClass('promoAkcijaBanner--visible promoAkcijaBanner--animOut');
+                } else {
+                    $el.removeClass('promoAkcijaBanner--animOut');
+                }
+            });
+    }
+
+    /* ------- Display helpers (big / compact) ------- */
+    function showBig() {
+        animateShow(big);
+        compact.removeClass('promoAkcijaBanner--visible promoAkcijaBanner--animIn promoAkcijaBanner--animOut');
+    }
+
+    function showCompact() {
+        animateShow(compact);
+        big.removeClass('promoAkcijaBanner--visible promoAkcijaBanner--animIn promoAkcijaBanner--animOut');
+    }
+
+    function hideBoth() {
+        animateHide(big, true);
+        animateHide(compact, true);
+    }
+
+    /* ------- Initial display logic ------- */
+    if (dismissed) {
+        // User previously clicked "X" on big → show ONLY compact (with slide in)
+        showCompact();
+    } else {
+        // First time → show big (with slide in)
+        showBig();
+    }
+
+/* ------- Close "BIG": completely hide, compact next page only ------- */
+$j(document).on('click', '#promoAkcijaBannerBig .promoAkcijaBanner__close', function (e) {
+    e.preventDefault();
+    e.stopPropagation(); // <-- prevents firing banner click
+
+    try {
+        if (window.sessionStorage) {
+            sessionStorage.setItem(DISMISSED_KEY, '1');
+        }
+    } catch (err) {}
+
+    hideBoth();
+});
+
+/* ------- Close "COMPACT": hide only for this page ------- */
+$j(document).on('click', '#promoAkcijaBannerCompact .promoAkcijaBanner__close', function (e) {
+    e.preventDefault();
+    e.stopPropagation(); // <-- prevents firing banner click
+
+    animateHide(compact, true);
+});
+
+
+    /* ------- Close "COMPACT": hide only for this page ------- */
+    $j(document).on('click', '#promoAkcijaBannerCompact .promoAkcijaBanner__close', function (e) {
+        e.preventDefault();
+        animateHide(compact, true);
+        // sessionStorage untouched → compact shows again (sliding in) on next page load
+    });
+})();
+
+
+
+/* ------- zatvori <details> kad klikne .discount_btn_nocode ------- */
+$j(document).on('click', '.discount_btn_nocode', function () {
+    const $details = $j(this).closest('details');
+    if ($details.length) {
+        $details.prop('open', false);
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ------- Gift bar tracking helpers ------- */
+function giftBarTrack(eventType){
+  var $bar = $j('#gift_bar');
+  if(!$bar.length) return;
+
+  $j.post('/2025/ajax/gift_bar_event.php', {
+    event: eventType,
+    page_url: window.location.href,
+    referrer_url: document.referrer || ''
+  });
+}
+
+/* ------- Track: viewed (once per page view, while bar exists) ------- */
+(function(){
+  if($j('#gift_bar').length){
+    giftBarTrack('viewed');
+  }
+})();
+
+/* ------- Track: clicked ------- */
+$j(document).on('click', '.gift_bar_cta', function(){
+  var data = new FormData();
+  data.append('event', 'clicked');
+  data.append('page_url', window.location.href);
+  data.append('referrer_url', document.referrer || '');
+
+  navigator.sendBeacon('/2025/ajax/gift_bar_event.php', data);
+});
+
+
+/* ------- Track: canceled + hide for 24h ------- */
+$j(document).on('click', '.gift_bar_close', function(e){
+  e.preventDefault();
+
+  giftBarTrack('canceled');
+
+  $j('#gift_bar').remove();
+
+  var now = Math.floor(Date.now() / 1000);
+  var hideUntil = now + (24 * 60 * 60);
+  document.cookie = 'gift_bar_hide_until=' + hideUntil + '; path=/; max-age=' + (24*60*60) + '; samesite=lax';
+});

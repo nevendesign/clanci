@@ -1,0 +1,355 @@
+/* ============================================
+   VELIKA SLIKA I TEKST PREKO – FULL RESET
+   (za ovaj dizajn samo)
+   ============================================ */
+
+/* ---------- BASE RESET (all devices) ---------- */
+
+/* makni stare eksperimente iz ovog presvlačenja */
+.clanak_before_wrapper_outer,
+.clanak_before_wrapper,
+.clanak_before_content,
+.articleOuterContainer,
+.clanak_figure,
+.clanak_figureBefore {
+    margin: 0;
+    padding: 0;
+}
+
+/* osnovni layout: hero + sadržaj ispod */
+.articleOuterContainer {
+    position: relative;
+    z-index: 0;
+}
+
+/* default – neka naslov i lead budu svijetli na tamnoj pozadini;
+   po potrebi ih možeš pregaziti kroz ele_settings */
+.clanak_before_content,
+.clanak_before_content a {
+    color: #fdfdfd;
+}
+
+/* naslov */
+.clanak_before_content .clanak_title {
+    max-width: 900px;
+    margin: 0 auto 38px;
+    font-size: clamp(22px, 2.6vw, 42px);
+	    font-size: clamp(22px, 1.8vw, 42px);
+    line-height: 1.15;
+    color: #FFF;
+	font-family: 'Bodoni Moda', serif;
+	text-shadow:
+    0 2px 8px rgba(0,0,0,0.55),
+    0 4px 54px rgba(0,0,0,0.45),
+    0 0 42px rgba(0,0,0,0.4);
+	
+text-shadow: 0 2px 8px rgb(0 0 0), 0 4px 54px rgb(0 0 0), 0 0 42px rgb(0 0 0);
+
+}
+
+.clanak_title span {
+	color: #FFF !important;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    letter-spacing: 0em;
+    /* color: #000000; */
+    /* font-family: 'Bodoni Moda', serif; */
+    font-size: 120%;
+    padding-right: initial;
+    line-height: 1em;
+    line-height: revert;
+    margin-bottom: 14px;
+    margin-bottom: 0.2em;
+    display: block;
+    /* text-shadow: 0 1px 42px rgb(0 0 0 / 63%), 0 0 3px rgb(0 0 0 / 35%); */
+    /* text-transform: uppercase; */
+}
+/* ako je naslov “nedjeljivo” boldan */
+/* .clanak_before_content .cltl_break {
+    font-size: inherit;
+} */
+
+/* lead */
+.clanak_before_content .clanak_lead_paragraph {
+    font-family: 'Bodoni Moda', serif;
+    max-width: 620px;
+    margin: 0 auto 16px;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    border: 0;
+    padding: 0;
+}
+
+
+
+
+
+
+
+
+
+.clanak_content h2 {
+    font-family: 'Merriweather';
+    max-width: 700px;
+    border-bottom: 3px double #000;
+    padding-bottom: 10px;
+}
+
+
+
+
+
+
+/* byline + datum */
+.clanak_before_content .clanak_byline,
+.clanak_before_content .clanak_date {
+    margin: 0;
+    color: rgba(255,255,255,.85);
+}
+.clanak_before_content .clanak_byline {
+    margin-top: 6px;
+}
+.clanak_before_content .clanak_date {
+    margin-top: 4px;
+}
+
+/* ikonice */
+.clanak_before_content .icon-container {
+    justify-content: center;
+    margin-top: 16px;
+}
+.clanak_before_content .icon-container i,
+.clanak_before_content .icon-container span {
+    color: rgba(255,255,255,.85);
+}
+
+/* crumbs boje */
+.clanak_before_content .clanak_nav {
+    margin: 0 0 18px;
+    padding: 0;
+    border-bottom: 0;
+}
+.clanak_before_content .clanak_nav ul {
+    justify-content: center;
+}
+.clanak_before_content .pocetnaKategorija a {
+    color: #fff !important;
+}
+.clanak_before_content .pocetnaKategorija a i {
+    color: #cfcfcf !important;
+}
+.clanak_before_content .clanak_nav ul li a {
+    color: #ffe4e4;
+}
+.clanak_before_content .izabranaKategorija {
+    border-bottom: 1px solid rgba(255,255,255,.55);
+}
+
+/* figcaption */
+.clanak_figure figcaption {
+    position: absolute;
+    right: 24px;
+    bottom: 18px;
+    z-index: 4;
+    color: rgba(255, 255, 255, .85) !important;
+    font-size: 12px;
+}
+
+/* picture/image reset */
+.clanak_figure picture,
+.clanak_figure img,
+.clanak_figure video {
+    display: block;
+}
+
+/* ============================================
+   DESKTOP / TABLET (HERO PREKO CIJELOG EKRANA)
+   ============================================ */
+
+@media (min-width: 768px) {
+
+    /* hero slika */
+    .articleOuterContainer .clanak_figure {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        z-index: 1;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .articleOuterContainer .clanak_figure picture,
+    .articleOuterContainer .clanak_figure img,
+    .articleOuterContainer .clanak_figure video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* tamni overlay preko slike */
+    .articleOuterContainer .clanak_figureBefore {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.35) 70%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    /* wrapper koji drži karticu s tekstom */
+    .clanak_before_wrapper_outer {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        pointer-events: none; /* kartica će se sama uključiti */
+    }
+
+    .clanak_before_wrapper {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+    }
+
+    /* kartica s naslovom */
+    .clanak_before_content {
+        position: relative;
+        max-width: 980px;
+        width: 100%;
+        margin: 0 20px;
+        padding: 32px 36px 26px;
+        text-align: center;
+        border-radius: 10px;
+        backdrop-filter: blur(3px);
+        pointer-events: auto;
+        box-sizing: border-box;
+		        margin-bottom: 20px;
+    }
+
+    /* sadržaj članka kreće ispod hero-a */
+    .articleOuterContainer {
+        padding-top: 100vh;
+    }
+
+    .clanak_wrapper {
+        padding-top: 40px;
+    }
+}
+
+/* ============================================
+   MOBILNI PRIKAZ
+   – slika od vrha do ruba, kartica dolje
+   ============================================ */
+
+@media (max-width: 767px) {
+
+
+.clanak_figure figcaption {
+    right: auto;
+    color: rgb(180 180 180 / 85%) !important;
+    font-size: 11px;
+    width: 100%;
+    left: auto;
+    text-align: center;
+        padding-left: 20px;
+        padding-right: 20px;
+        box-sizing: border-box;
+}
+
+    /* hero kraći na mobu */
+    .articleOuterContainer .clanak_figure {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 80vh;
+        margin: 0;
+        overflow: hidden;
+        z-index: 1;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .articleOuterContainer .clanak_figure picture,
+    .articleOuterContainer .clanak_figure img,
+    .articleOuterContainer .clanak_figure video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .articleOuterContainer .clanak_figureBefore {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background:
+            linear-gradient(to bottom, rgba(0,0,0,.2), rgba(0,0,0,.85));
+        pointer-events: none;
+    }
+
+    /* cijeli overlay blok – gurni karticu prema dnu */
+    .clanak_before_wrapper_outer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px 28px;
+        box-sizing: border-box;
+        z-index: 3;
+        pointer-events: none;
+    }
+
+    .clanak_before_wrapper {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+    }
+
+    .clanak_before_content {
+        position: relative;
+        width: 100%;
+        max-width: 540px;
+        padding: 18px 16px 20px;
+        border-radius: 18px;
+        text-align: center;
+        /* background: rgba(0, 0, 0, .82); */
+        backdrop-filter: blur(2px);
+        /* box-shadow: 0 16px 40px rgba(0, 0, 0, .7); */
+        pointer-events: auto;
+        box-sizing: border-box;
+		        margin-bottom: 60px;
+				padding-bottom:0px;
+    }
+
+    /* malo kompaktniji tipografija */
+    .clanak_before_content .clanak_title {
+        font-size: clamp(19px, 5.4vw, 28px);
+        margin-bottom: 12px;
+    }
+    .clanak_before_content .clanak_lead_paragraph {
+        font-size: .95rem;
+    }
+
+    /* breadcrumbs – manje gore */
+    .clanak_before_content .clanak_nav {
+        margin-bottom: 10px;
+    }
+
+    /* sadržaj članka ispod hero-a */
+    .articleOuterContainer {
+        padding-top: 80vh;
+        margin-top: 0;
+    }
+
+    .clanak_wrapper {
+        padding-top: 32px;
+    }
+}
